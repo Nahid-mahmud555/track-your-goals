@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2027 Learning Velocity & Contribution Tracker (Live-Safe)</title>
+  <title>2027 Learning Velocity & Contribution Tracker</title>
   <style>
     :root {
       --bg-cream: #FAF8F5;
@@ -42,7 +42,7 @@
       gap: 20px;
     }
 
-    .live-warning {
+    .top-banner {
       background: #FEF2F2;
       border: 1px solid #FECACA;
       color: #991B1B;
@@ -136,8 +136,9 @@
 
     .input-row {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .date-picker {
@@ -147,12 +148,18 @@
       background: var(--bg-cream);
       color: var(--text-main);
       font-size: 0.88rem;
-      font-weight: 500;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn {
+      padding: 10px 12px;
+      font-size: 0.85rem;
     }
 
     .topic-input {
       flex: 1;
-      min-width: 260px;
+      min-width: 240px;
       padding: 10px 14px;
       border-radius: 8px;
       border: 1px solid var(--border-subtle);
@@ -314,6 +321,11 @@
       cursor: pointer;
     }
 
+    .day-cell.selected-day {
+      outline: 2px solid #1C1917;
+      outline-offset: 1px;
+    }
+
     .day-cell.outside {
       opacity: 0;
       pointer-events: none;
@@ -389,13 +401,11 @@
 </head>
 <body>
   <div class="container">
-    <!-- Live Linux Persistence Bar -->
-    <div class="live-warning">
-      <span><strong>Live Linux Mode:</strong> Reboot wipes RAM/browser storage. Save <code>learning-2027.json</code> to USB/Drive before shutdown, then Import on next boot.</span>
-      <span id="unsavedBadge" style="font-weight:700;">Status: Ready</span>
+    <div class="top-banner">
+      <span><strong>Flexible Date & Live Linux Safe:</strong> Click the calendar, ◀ ▶ arrows, or any 2027 heatmap square to pick your exact date—even after a 2-month gap.</span>
+      <span id="autoDateStatus" style="font-weight:700;">24h Auto-Cycle: Active</span>
     </div>
 
-    <!-- Top Bar -->
     <div class="header">
       <div class="header-title">
         <h1>2027 Knowledge & Growth Ledger</h1>
@@ -411,10 +421,20 @@
       </div>
     </div>
 
-    <!-- Input Box -->
     <div class="input-card">
       <div class="input-row">
-        <input type="date" id="entryDate" class="date-picker" min="2027-01-01" max="2027-12-31" value="2027-01-01" />
+        <button class="nav-btn" title="Previous Day" onclick="stepDate(-1)">◀</button>
+        <input
+          type="date"
+          id="entryDate"
+          class="date-picker"
+          min="2027-01-01"
+          max="2027-12-31"
+          onchange="onDatePickerChange()"
+        />
+        <button class="nav-btn" title="Next Day" onclick="stepDate(1)">▶</button>
+        <button class="nav-btn" title="Jump to System Today (if in 2027)" onclick="jumpToRealToday()">Today</button>
+
         <input
           type="text"
           id="topicInput"
@@ -425,12 +445,11 @@
         <button class="primary" onclick="logTopics()">Log Topics</button>
       </div>
       <div class="feedback-bar">
-        <span id="feedbackMsg" class="feedback-msg">Ready for 2027 logging. Duplicate topics across past days will be ignored automatically.</span>
-        <span>Tip: Separate multiple topics with commas ( , )</span>
+        <span id="feedbackMsg" class="feedback-msg">Select any date from calendar or heatmap squares, then log your topics.</span>
+        <span id="nextRolloverTimer">Next 24h auto-day step: 24h 00m</span>
       </div>
     </div>
 
-    <!-- Snapshot Export Container -->
     <div id="snapshot-area">
       <div class="stats-grid">
         <div class="stat-box">
@@ -455,7 +474,7 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">2027 Unique Knowledge Velocity Curve</div>
-            <div class="panel-sub">Rises strictly when new, non-duplicate topics are added; stays flat on repeated days</div>
+            <div class="panel-sub">Rises strictly when new, non-duplicate topics are added; stays flat on repeated or skipped days</div>
           </div>
           <div class="panel-sub" id="selectedDatePreview">Selected Date: 2027-01-01</div>
         </div>
@@ -466,7 +485,7 @@
         <div class="panel-header">
           <div>
             <div class="panel-title">2027 Daily Intensity Matrix (365 Days)</div>
-            <div class="panel-sub">White = 0 unique topics · Deep Red = High daily unique topic output</div>
+            <div class="panel-sub">Click any day square to pick that date · White = 0 · Deep Red = High output</div>
           </div>
         </div>
 
@@ -487,7 +506,7 @@
         </div>
 
         <div class="heatmap-footer">
-          <span>2027 Full-Year Ledger · Hover any square to inspect learned topics</span>
+          <span>2027 Full-Year Ledger · Click any square to switch date</span>
           <div class="legend">
             <span>Less</span>
             <div class="legend-box level-0"></div>
@@ -507,39 +526,133 @@
   <div id="tooltip"></div>
 
   <script>
-    const STORAGE_KEY = "nahid_2027_learning_ledger_v1";
-    let state = loadState();
-    let hasUnsavedChanges = false;
+    const STORAGE_KEY = "nahid_2027_learning_ledger_v3";
+    const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
-    function markDirty(dirty = true) {
-      hasUnsavedChanges = dirty;
-      const badge = document.getElementById("unsavedBadge");
-      if (dirty) {
-        badge.textContent = "Unsaved JSON changes — Click 'Save JSON Backup'";
-        badge.style.color = "#DC2626";
-      } else {
-        badge.textContent = "JSON Backup Synced";
-        badge.style.color = "#15803D";
+    let state = loadState();
+    let activeDate = initActiveDate();
+
+    function get2027Dates() {
+      const dates = [];
+      const start = new Date(Date.UTC(2027, 0, 1));
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(start);
+        d.setUTCDate(start.getUTCDate() + i);
+        dates.push(d.toISOString().slice(0, 10));
       }
+      return dates;
+    }
+
+    function addDaysTo2027Date(dateStr, deltaDays) {
+      const dates = get2027Dates();
+      const idx = dates.indexOf(dateStr);
+      if (idx === -1) return "2027-01-01";
+      const nextIdx = Math.max(0, Math.min(dates.length - 1, idx + deltaDays));
+      return dates[nextIdx];
+    }
+
+    function getDefault2027Date() {
+      const nowIso = new Date().toISOString().slice(0, 10);
+      return nowIso.startsWith("2027-") ? nowIso : "2027-01-01";
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            logs: parsed.logs || {},
+            duplicateCount: Number(parsed.duplicateCount) || 0,
+            currentDate: parsed.currentDate || getDefault2027Date(),
+            lastCycleTimestamp: Number(parsed.lastCycleTimestamp) || Date.now()
+          };
+        }
       } catch (e) {}
-      return { logs: {}, duplicateCount: 0 };
+      return {
+        logs: {},
+        duplicateCount: 0,
+        currentDate: getDefault2027Date(),
+        lastCycleTimestamp: Date.now()
+      };
     }
 
     function saveState() {
+      state.currentDate = activeDate;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
-      markDirty(true);
+    }
+
+    function initActiveDate() {
+      const now = Date.now();
+      let current = state.currentDate || getDefault2027Date();
+      const elapsed = now - (state.lastCycleTimestamp || now);
+
+      if (elapsed >= TWENTY_FOUR_HOURS_MS) {
+        const steps = Math.floor(elapsed / TWENTY_FOUR_HOURS_MS);
+        current = addDaysTo2027Date(current, steps);
+        state.lastCycleTimestamp = state.lastCycleTimestamp + steps * TWENTY_FOUR_HOURS_MS;
+        state.currentDate = current;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+      return current;
+    }
+
+    function setSelectedDate(newDate) {
+      if (!newDate || !newDate.startsWith("2027-")) return;
+      activeDate = newDate;
+      state.lastCycleTimestamp = Date.now();
+      document.getElementById("entryDate").value = activeDate;
+      document.getElementById("selectedDatePreview").textContent = `Selected Date: ${activeDate}`;
+      saveState();
+      renderHeatmap();
+    }
+
+    function onDatePickerChange() {
+      const val = document.getElementById("entryDate").value;
+      setSelectedDate(val);
+    }
+
+    function stepDate(delta) {
+      const next = addDaysTo2027Date(activeDate, delta);
+      setSelectedDate(next);
+    }
+
+    function jumpToRealToday() {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const feedback = document.getElementById("feedbackMsg");
+      if (todayIso.startsWith("2027-")) {
+        setSelectedDate(todayIso);
+        feedback.className = "feedback-msg new";
+        feedback.textContent = `Jumped to today's date: ${todayIso}`;
+      } else {
+        feedback.className = "feedback-msg";
+        feedback.textContent = `System date is ${todayIso} (not 2027 yet). Pick any 2027 date on the calendar or heatmap.`;
+      }
+    }
+
+    function updateRolloverCountdown() {
+      const now = Date.now();
+      const elapsed = now - (state.lastCycleTimestamp || now);
+      if (elapsed >= TWENTY_FOUR_HOURS_MS) {
+        activeDate = addDaysTo2027Date(activeDate, 1);
+        state.lastCycleTimestamp = now;
+        saveState();
+        document.getElementById("entryDate").value = activeDate;
+        document.getElementById("selectedDatePreview").textContent = `Selected Date: ${activeDate}`;
+        renderHeatmap();
+      }
+      const remaining = Math.max(0, TWENTY_FOUR_HOURS_MS - ((Date.now() - state.lastCycleTimestamp) % TWENTY_FOUR_HOURS_MS));
+      const hrs = Math.floor(remaining / (1000 * 60 * 60));
+      const mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+      document.getElementById("nextRolloverTimer").textContent = `Next 24h auto-day step: ${hrs}h ${mins}m`;
     }
 
     function exportJSON() {
-      const payload = JSON.stringify(state, null, 2);
+      const payload = JSON.stringify({ ...state, currentDate: activeDate }, null, 2);
       const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -547,9 +660,9 @@
       a.download = "learning-2027.json";
       a.click();
       URL.revokeObjectURL(url);
-      markDirty(false);
     }
 
+    // Loads full history without forcing a jump—lets user pick their exact resume date freely
     function importJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -558,14 +671,22 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (parsed && typeof parsed.logs === "object") {
+            const todayIso = new Date().toISOString().slice(0, 10);
+            const preferredDate = todayIso.startsWith("2027-") ? todayIso : activeDate;
+
             state = {
               logs: parsed.logs,
-              duplicateCount: Number(parsed.duplicateCount) || 0
+              duplicateCount: Number(parsed.duplicateCount) || 0,
+              currentDate: preferredDate,
+              lastCycleTimestamp: Date.now()
             };
+            activeDate = preferredDate;
+
             saveState();
-            markDirty(false);
+            document.getElementById("entryDate").value = activeDate;
+            document.getElementById("selectedDatePreview").textContent = `Selected Date: ${activeDate}`;
             document.getElementById("feedbackMsg").className = "feedback-msg new";
-            document.getElementById("feedbackMsg").textContent = `Imported ${file.name} successfully!`;
+            document.getElementById("feedbackMsg").textContent = `Imported ${file.name}! Pick the date you want to resume on from the calendar or heatmap.`;
             renderAll();
           }
         } catch (err) {
@@ -580,21 +701,19 @@
       return str.trim().toLowerCase().replace(/\s+/g, " ");
     }
 
-    function getAllUniqueSet(excludeDate = null) {
+    function getAllUniqueSet() {
       const set = new Set();
       Object.keys(state.logs).sort().forEach(date => {
-        if (date === excludeDate) return;
         state.logs[date].forEach(t => set.add(normalizeTopic(t)));
       });
       return set;
     }
 
     function logTopics() {
-      const dateInput = document.getElementById("entryDate").value;
       const rawInput = document.getElementById("topicInput").value;
       const feedback = document.getElementById("feedbackMsg");
 
-      if (!dateInput || !dateInput.startsWith("2027-")) {
+      if (!activeDate || !activeDate.startsWith("2027-")) {
         feedback.className = "feedback-msg dup";
         feedback.textContent = "Please select a valid date in 2027.";
         return;
@@ -612,7 +731,7 @@
       }
 
       const existingSet = getAllUniqueSet();
-      if (!state.logs[dateInput]) state.logs[dateInput] = [];
+      if (!state.logs[activeDate]) state.logs[activeDate] = [];
 
       let addedNew = [];
       let skippedDup = [];
@@ -624,7 +743,7 @@
           state.duplicateCount += 1;
         } else {
           existingSet.add(norm);
-          state.logs[dateInput].push(topic);
+          state.logs[activeDate].push(topic);
           addedNew.push(topic);
         }
       });
@@ -634,27 +753,16 @@
 
       if (addedNew.length > 0 && skippedDup.length === 0) {
         feedback.className = "feedback-msg new";
-        feedback.textContent = `+${addedNew.length} unique topic(s) added! Graph moved upward.`;
+        feedback.textContent = `[${activeDate}] +${addedNew.length} unique topic(s) added! Graph moved upward.`;
       } else if (addedNew.length > 0 && skippedDup.length > 0) {
         feedback.className = "feedback-msg new";
-        feedback.textContent = `+${addedNew.length} unique added. Ignored ${skippedDup.length} duplicate(s): ${skippedDup.join(", ")}`;
+        feedback.textContent = `[${activeDate}] +${addedNew.length} unique added. Ignored ${skippedDup.length} duplicate(s): ${skippedDup.join(", ")}`;
       } else {
         feedback.className = "feedback-msg dup";
-        feedback.textContent = `No new unique topics (${skippedDup.join(", ")} already learned). Graph stayed flat.`;
+        feedback.textContent = `[${activeDate}] No new unique topics (${skippedDup.join(", ")} already learned). Graph stayed flat.`;
       }
 
       renderAll();
-    }
-
-    function get2027Dates() {
-      const dates = [];
-      const start = new Date(Date.UTC(2027, 0, 1));
-      for (let i = 0; i < 365; i++) {
-        const d = new Date(start);
-        d.setUTCDate(start.getUTCDate() + i);
-        dates.push(d.toISOString().slice(0, 10));
-      }
-      return dates;
     }
 
     function renderHeatmap() {
@@ -704,12 +812,11 @@
             else if (count === 3 || count === 4) level = 3;
             else if (count >= 5) level = 4;
 
-            cell.className = `day-cell level-${level}`;
+            cell.className = `day-cell level-${level}` + (dateStr === activeDate ? " selected-day" : "");
             cell.addEventListener("mouseenter", (e) => showTooltip(e, dateStr, topics));
             cell.addEventListener("mouseleave", hideTooltip);
             cell.addEventListener("click", () => {
-              document.getElementById("entryDate").value = dateStr;
-              document.getElementById("selectedDatePreview").textContent = `Selected Date: ${dateStr}`;
+              setSelectedDate(dateStr);
             });
           }
           col.appendChild(cell);
@@ -744,7 +851,7 @@
       ctx.clearRect(0, 0, width, height);
 
       const dates2027 = get2027Dates();
-      const loggedDates = Object.keys(state.logs).filter(d => state.logs[d].length > 0).sort();
+      const loggedDates = Object.keys(state.logs).filter(d => (state.logs[d] || []).length > 0).sort();
 
       let endIdx = 29;
       if (loggedDates.length > 0) {
@@ -869,7 +976,7 @@
     function showTooltip(e, dateStr, topics) {
       const tip = document.getElementById("tooltip");
       if (topics.length === 0) {
-        tip.innerHTML = `<strong>${dateStr}</strong><br/>0 unique topics (Flat day)`;
+        tip.innerHTML = `<strong>${dateStr}</strong><br/>0 unique topics (Click to select)`;
       } else {
         tip.innerHTML = `<strong>${dateStr}</strong> · +${topics.length} unique<br/>• ${topics.join("<br/>• ")}`;
       }
@@ -976,29 +1083,42 @@
           "2027-01-03": [],
           "2027-01-04": ["Adversarial FGSM Attacks", "PyTorch Autograd", "BM25 Scoring"],
           "2027-01-05": ["Go Goroutines & Channels"],
-          "2027-01-07": ["TypeScript Generics", "Docker Multi-Stage Builds", "eBPF Basics", "Raft Consensus", "B-Tree Indexing"],
-          "2027-01-10": ["Zero-Knowledge Proofs Intro", "Neo4j Cypher Indexing"],
-          "2027-01-12": ["Compiler Lexer & AST"],
-          "2027-01-15": ["SIMD Vectorization", "CUDA Memory Hierarchy", "Quantization INT4"]
+          "2027-03-10": ["TypeScript Generics", "Docker Multi-Stage Builds", "eBPF Basics", "Raft Consensus", "B-Tree Indexing"]
         },
-        duplicateCount: 3
+        duplicateCount: 2,
+        currentDate: "2027-03-10",
+        lastCycleTimestamp: Date.now()
       };
+      activeDate = "2027-03-10";
       saveState();
-      document.getElementById("entryDate").value = "2027-01-16";
+      document.getElementById("entryDate").value = activeDate;
+      document.getElementById("selectedDatePreview").textContent = `Selected Date: ${activeDate}`;
       document.getElementById("feedbackMsg").className = "feedback-msg new";
-      document.getElementById("feedbackMsg").textContent = "Loaded 2027 sample progress! Save JSON if you want to keep it across reboot.";
+      document.getElementById("feedbackMsg").textContent = "Loaded sample with a 2-month gap (Jan 5 -> Mar 10). Click any date to continue.";
       renderAll();
     }
 
     function clearAllData() {
-      state = { logs: {}, duplicateCount: 0 };
+      state = {
+        logs: {},
+        duplicateCount: 0,
+        currentDate: "2027-01-01",
+        lastCycleTimestamp: Date.now()
+      };
+      activeDate = "2027-01-01";
       saveState();
+      document.getElementById("entryDate").value = activeDate;
+      document.getElementById("selectedDatePreview").textContent = `Selected Date: ${activeDate}`;
       document.getElementById("feedbackMsg").className = "feedback-msg";
-      document.getElementById("feedbackMsg").textContent = "All 2027 records cleared.";
+      document.getElementById("feedbackMsg").textContent = "Reset complete. Pick any date to start.";
       renderAll();
     }
 
+    document.getElementById("entryDate").value = activeDate;
+    document.getElementById("selectedDatePreview").textContent = `Selected Date: ${activeDate}`;
     window.addEventListener("resize", renderChart);
+    setInterval(updateRolloverCountdown, 60000);
+    updateRolloverCountdown();
     renderAll();
   </script>
 </body>
