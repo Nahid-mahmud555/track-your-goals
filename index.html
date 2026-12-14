@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 Learning Velocity & Contribution Tracker (Live-Safe)</title>
+  <style>
+    :root {
+      --bg-cream: #FAF8F5;
+      --card-bg: #FDFBF7;
+      --border-subtle: #E8E2D9;
+      --text-main: #1C1917;
+      --text-muted: #78716C;
+      --accent-red: #DC2626;
+      --red-1: #FEE2E2;
+      --red-2: #FCA5A5;
+      --red-3: #EF4444;
+      --red-4: #991B1B;
+      --cell-empty: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      padding: 28px 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .live-warning {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .header-title h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-title p {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border-subtle);
+      background: var(--card-bg);
+      color: var(--text-main);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: #C7BEB2;
+      background: #F4EFE6;
+    }
+
+    button.primary {
+      background: var(--text-main);
+      color: #FAF8F5;
+      border-color: var(--text-main);
+    }
+
+    button.primary:hover {
+      background: #332E2A;
+    }
+
+    button.red-btn {
+      background: var(--accent-red);
+      color: #FFFFFF;
+      border-color: var(--accent-red);
+    }
+
+    button.red-btn:hover {
+      background: #B91C1C;
+    }
+
+    button.danger {
+      color: var(--accent-red);
+    }
+
+    .input-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(28, 25, 23, 0.03);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .date-picker {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-cream);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .topic-input {
+      flex: 1;
+      min-width: 260px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-cream);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .topic-input:focus {
+      border-color: var(--accent-red);
+      background: #FFFFFF;
+    }
+
+    .feedback-bar {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .feedback-msg.new {
+      color: #15803D;
+      font-weight: 600;
+    }
+
+    .feedback-msg.dup {
+      color: var(--accent-red);
+      font-weight: 600;
+    }
+
+    #snapshot-area {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text-main);
+    }
+
+    .stat-value.red {
+      color: var(--accent-red);
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .panel-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    canvas#growthChart {
+      width: 100%;
+      height: 230px;
+      display: block;
+    }
+
+    .heatmap-wrapper {
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .months-row {
+      display: grid;
+      grid-template-columns: repeat(53, 14px);
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      padding-left: 28px;
+    }
+
+    .heatmap-body {
+      display: flex;
+      gap: 6px;
+    }
+
+    .day-labels {
+      display: grid;
+      grid-template-rows: repeat(7, 14px);
+      gap: 4px;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      align-items: center;
+      width: 22px;
+    }
+
+    .weeks-grid {
+      display: grid;
+      grid-template-columns: repeat(53, 14px);
+      gap: 4px;
+    }
+
+    .week-col {
+      display: grid;
+      grid-template-rows: repeat(7, 14px);
+      gap: 4px;
+    }
+
+    .day-cell {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background-color: var(--cell-empty);
+      border: 1px solid #E5DFD5;
+      position: relative;
+      transition: transform 0.1s ease;
+      cursor: pointer;
+    }
+
+    .day-cell.outside {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .day-cell:hover {
+      transform: scale(1.25);
+      z-index: 10;
+      border-color: var(--text-main);
+    }
+
+    .level-0 { background-color: #FFFFFF; }
+    .level-1 { background-color: var(--red-1); border-color: #FECACA; }
+    .level-2 { background-color: var(--red-2); border-color: #F87171; }
+    .level-3 { background-color: var(--red-3); border-color: #DC2626; }
+    .level-4 { background-color: var(--red-4); border-color: #7F1D1D; }
+
+    .heatmap-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-box {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      border: 1px solid #E5DFD5;
+    }
+
+    .topics-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .topic-pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-cream);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+
+    #tooltip {
+      position: fixed;
+      background: #1C1917;
+      color: #FAF8F5;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 100;
+      max-width: 260px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Live Linux Persistence Bar -->
+    <div class="live-warning">
+      <span><strong>Live Linux Mode:</strong> Reboot wipes RAM/browser storage. Save <code>learning-2027.json</code> to USB/Drive before shutdown, then Import on next boot.</span>
+      <span id="unsavedBadge" style="font-weight:700;">Status: Ready</span>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="header">
+      <div class="header-title">
+        <h1>2027 Knowledge & Growth Ledger</h1>
+        <p>Only unique topics push the curve upward. Repeated topics keep the line flat.</p>
+      </div>
+      <div class="header-actions">
+        <button onclick="exportJSON()">Save JSON Backup</button>
+        <button onclick="document.getElementById('jsonFileInput').click()">Import JSON</button>
+        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+        <button onclick="loadDemoData()">Demo</button>
+        <button class="danger" onclick="clearAllData()">Reset</button>
+        <button class="red-btn" onclick="exportSnapshot()">Export PNG</button>
+      </div>
+    </div>
+
+    <!-- Input Box -->
+    <div class="input-card">
+      <div class="input-row">
+        <input type="date" id="entryDate" class="date-picker" min="2027-01-01" max="2027-12-31" value="2027-01-01" />
+        <input
+          type="text"
+          id="topicInput"
+          class="topic-input"
+          placeholder="Enter today's topics separated by commas (e.g., Rust Ownership, HNSW Indexing, Docker Multi-stage)"
+          onkeydown="if(event.key === 'Enter') logTopics()"
+        />
+        <button class="primary" onclick="logTopics()">Log Topics</button>
+      </div>
+      <div class="feedback-bar">
+        <span id="feedbackMsg" class="feedback-msg">Ready for 2027 logging. Duplicate topics across past days will be ignored automatically.</span>
+        <span>Tip: Separate multiple topics with commas ( , )</span>
+      </div>
+    </div>
+
+    <!-- Snapshot Export Container -->
+    <div id="snapshot-area">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Unique Topics Mastered</div>
+          <div class="stat-value red" id="statUnique">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active Learning Days</div>
+          <div class="stat-value" id="statDays">0 <span style="font-size:0.9rem;color:var(--text-muted);font-weight:500;">/ 365</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Current Streak</div>
+          <div class="stat-value" id="statStreak">0d</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Duplicates Filtered</div>
+          <div class="stat-value" id="statDuplicates">0</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">2027 Unique Knowledge Velocity Curve</div>
+            <div class="panel-sub">Rises strictly when new, non-duplicate topics are added; stays flat on repeated days</div>
+          </div>
+          <div class="panel-sub" id="selectedDatePreview">Selected Date: 2027-01-01</div>
+        </div>
+        <canvas id="growthChart"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">2027 Daily Intensity Matrix (365 Days)</div>
+            <div class="panel-sub">White = 0 unique topics · Deep Red = High daily unique topic output</div>
+          </div>
+        </div>
+
+        <div class="heatmap-wrapper">
+          <div class="months-row" id="monthsRow"></div>
+          <div class="heatmap-body">
+            <div class="day-labels">
+              <span></span>
+              <span>Mon</span>
+              <span></span>
+              <span>Wed</span>
+              <span></span>
+              <span>Fri</span>
+              <span></span>
+            </div>
+            <div class="weeks-grid" id="weeksGrid"></div>
+          </div>
+        </div>
+
+        <div class="heatmap-footer">
+          <span>2027 Full-Year Ledger · Hover any square to inspect learned topics</span>
+          <div class="legend">
+            <span>Less</span>
+            <div class="legend-box level-0"></div>
+            <div class="legend-box level-1"></div>
+            <div class="legend-box level-2"></div>
+            <div class="legend-box level-3"></div>
+            <div class="legend-box level-4"></div>
+            <span>More</span>
+          </div>
+        </div>
+
+        <div class="topics-list" id="recentTopicsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tooltip"></div>
+
+  <script>
+    const STORAGE_KEY = "nahid_2027_learning_ledger_v1";
+    let state = loadState();
+    let hasUnsavedChanges = false;
+
+    function markDirty(dirty = true) {
+      hasUnsavedChanges = dirty;
+      const badge = document.getElementById("unsavedBadge");
+      if (dirty) {
+        badge.textContent = "Unsaved JSON changes — Click 'Save JSON Backup'";
+        badge.style.color = "#DC2626";
+      } else {
+        badge.textContent = "JSON Backup Synced";
+        badge.style.color = "#15803D";
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { logs: {}, duplicateCount: 0 };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      markDirty(true);
+    }
+
+    function exportJSON() {
+      const payload = JSON.stringify(state, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "learning-2027.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      markDirty(false);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && typeof parsed.logs === "object") {
+            state = {
+              logs: parsed.logs,
+              duplicateCount: Number(parsed.duplicateCount) || 0
+            };
+            saveState();
+            markDirty(false);
+            document.getElementById("feedbackMsg").className = "feedback-msg new";
+            document.getElementById("feedbackMsg").textContent = `Imported ${file.name} successfully!`;
+            renderAll();
+          }
+        } catch (err) {
+          alert("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function normalizeTopic(str) {
+      return str.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function getAllUniqueSet(excludeDate = null) {
+      const set = new Set();
+      Object.keys(state.logs).sort().forEach(date => {
+        if (date === excludeDate) return;
+        state.logs[date].forEach(t => set.add(normalizeTopic(t)));
+      });
+      return set;
+    }
+
+    function logTopics() {
+      const dateInput = document.getElementById("entryDate").value;
+      const rawInput = document.getElementById("topicInput").value;
+      const feedback = document.getElementById("feedbackMsg");
+
+      if (!dateInput || !dateInput.startsWith("2027-")) {
+        feedback.className = "feedback-msg dup";
+        feedback.textContent = "Please select a valid date in 2027.";
+        return;
+      }
+
+      const candidates = rawInput
+        .split(/[\n,]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      if (candidates.length === 0) {
+        feedback.className = "feedback-msg dup";
+        feedback.textContent = "Write at least one topic before logging.";
+        return;
+      }
+
+      const existingSet = getAllUniqueSet();
+      if (!state.logs[dateInput]) state.logs[dateInput] = [];
+
+      let addedNew = [];
+      let skippedDup = [];
+
+      candidates.forEach(topic => {
+        const norm = normalizeTopic(topic);
+        if (existingSet.has(norm)) {
+          skippedDup.push(topic);
+          state.duplicateCount += 1;
+        } else {
+          existingSet.add(norm);
+          state.logs[dateInput].push(topic);
+          addedNew.push(topic);
+        }
+      });
+
+      saveState();
+      document.getElementById("topicInput").value = "";
+
+      if (addedNew.length > 0 && skippedDup.length === 0) {
+        feedback.className = "feedback-msg new";
+        feedback.textContent = `+${addedNew.length} unique topic(s) added! Graph moved upward.`;
+      } else if (addedNew.length > 0 && skippedDup.length > 0) {
+        feedback.className = "feedback-msg new";
+        feedback.textContent = `+${addedNew.length} unique added. Ignored ${skippedDup.length} duplicate(s): ${skippedDup.join(", ")}`;
+      } else {
+        feedback.className = "feedback-msg dup";
+        feedback.textContent = `No new unique topics (${skippedDup.join(", ")} already learned). Graph stayed flat.`;
+      }
+
+      renderAll();
+    }
+
+    function get2027Dates() {
+      const dates = [];
+      const start = new Date(Date.UTC(2027, 0, 1));
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(start);
+        d.setUTCDate(start.getUTCDate() + i);
+        dates.push(d.toISOString().slice(0, 10));
+      }
+      return dates;
+    }
+
+    function renderHeatmap() {
+      const weeksGrid = document.getElementById("weeksGrid");
+      const monthsRow = document.getElementById("monthsRow");
+      weeksGrid.innerHTML = "";
+      monthsRow.innerHTML = "";
+
+      const dates2027 = get2027Dates();
+      const firstDayOfWeek = new Date(Date.UTC(2027, 0, 1)).getUTCDay();
+
+      const cells = [];
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        cells.push(null);
+      }
+      dates2027.forEach(d => cells.push(d));
+      while (cells.length % 7 !== 0) {
+        cells.push(null);
+      }
+
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      let lastMonth = -1;
+
+      const totalWeeks = cells.length / 7;
+      for (let w = 0; w < totalWeeks; w++) {
+        const col = document.createElement("div");
+        col.className = "week-col";
+
+        const monthLabel = document.createElement("div");
+        let weekMonth = null;
+
+        for (let d = 0; d < 7; d++) {
+          const dateStr = cells[w * 7 + d];
+          const cell = document.createElement("div");
+
+          if (!dateStr) {
+            cell.className = "day-cell outside";
+          } else {
+            const m = parseInt(dateStr.slice(5, 7), 10) - 1;
+            if (weekMonth === null) weekMonth = m;
+
+            const topics = state.logs[dateStr] || [];
+            const count = topics.length;
+            let level = 0;
+            if (count === 1) level = 1;
+            else if (count === 2) level = 2;
+            else if (count === 3 || count === 4) level = 3;
+            else if (count >= 5) level = 4;
+
+            cell.className = `day-cell level-${level}`;
+            cell.addEventListener("mouseenter", (e) => showTooltip(e, dateStr, topics));
+            cell.addEventListener("mouseleave", hideTooltip);
+            cell.addEventListener("click", () => {
+              document.getElementById("entryDate").value = dateStr;
+              document.getElementById("selectedDatePreview").textContent = `Selected Date: ${dateStr}`;
+            });
+          }
+          col.appendChild(cell);
+        }
+
+        if (weekMonth !== null && weekMonth !== lastMonth) {
+          monthLabel.textContent = monthNames[weekMonth];
+          lastMonth = weekMonth;
+        }
+        monthsRow.appendChild(monthLabel);
+        weeksGrid.appendChild(col);
+      }
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById("growthChart");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      const padLeft = 44;
+      const padRight = 18;
+      const padTop = 20;
+      const padBottom = 30;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const dates2027 = get2027Dates();
+      const loggedDates = Object.keys(state.logs).filter(d => state.logs[d].length > 0).sort();
+
+      let endIdx = 29;
+      if (loggedDates.length > 0) {
+        const lastLogged = loggedDates[loggedDates.length - 1];
+        const idx = dates2027.indexOf(lastLogged);
+        if (idx > endIdx) endIdx = idx;
+      }
+
+      const series = [];
+      let cumulative = 0;
+      for (let i = 0; i <= endIdx; i++) {
+        const d = dates2027[i];
+        const dailyUnique = (state.logs[d] || []).length;
+        cumulative += dailyUnique;
+        series.push({ date: d, total: cumulative, daily: dailyUnique });
+      }
+
+      const maxVal = Math.max(5, cumulative);
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      ctx.strokeStyle = "#ECE6DD";
+      ctx.lineWidth = 1;
+      ctx.font = "11px sans-serif";
+      ctx.fillStyle = "#78716C";
+
+      const gridSteps = 4;
+      for (let i = 0; i <= gridSteps; i++) {
+        const y = padTop + (plotH * i) / gridSteps;
+        const val = Math.round(maxVal * (1 - i / gridSteps));
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillText(val, 10, y + 4);
+      }
+
+      ctx.beginPath();
+      series.forEach((pt, idx) => {
+        const x = padLeft + (idx / Math.max(1, series.length - 1)) * plotW;
+        const y = padTop + plotH - (pt.total / maxVal) * plotH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+
+      ctx.strokeStyle = "#DC2626";
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+      grad.addColorStop(0, "rgba(220, 38, 38, 0.16)");
+      grad.addColorStop(1, "rgba(220, 38, 38, 0.0)");
+
+      ctx.lineTo(padLeft + plotW, padTop + plotH);
+      ctx.lineTo(padLeft, padTop + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      series.forEach((pt, idx) => {
+        if (pt.daily > 0) {
+          const x = padLeft + (idx / Math.max(1, series.length - 1)) * plotW;
+          const y = padTop + plotH - (pt.total / maxVal) * plotH;
+          ctx.beginPath();
+          ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#991B1B";
+          ctx.fill();
+        }
+      });
+
+      ctx.fillStyle = "#78716C";
+      ctx.fillText(series[0].date, padLeft, height - 8);
+      const midPt = series[Math.floor(series.length / 2)];
+      ctx.fillText(midPt.date, padLeft + plotW / 2 - 28, height - 8);
+      const lastPt = series[series.length - 1];
+      ctx.fillText(lastPt.date, width - padRight - 62, height - 8);
+    }
+
+    function renderStatsAndPills() {
+      const dates2027 = get2027Dates();
+      let totalUnique = 0;
+      let activeDays = 0;
+      let currentStreak = 0;
+      let tempStreak = 0;
+      const allTopics = [];
+
+      dates2027.forEach(d => {
+        const list = state.logs[d] || [];
+        if (list.length > 0) {
+          totalUnique += list.length;
+          activeDays += 1;
+          tempStreak += 1;
+          if (tempStreak > currentStreak) currentStreak = tempStreak;
+          list.forEach(t => allTopics.push({ date: d, topic: t }));
+        } else {
+          tempStreak = 0;
+        }
+      });
+
+      document.getElementById("statUnique").textContent = totalUnique;
+      document.getElementById("statDays").innerHTML = `${activeDays} <span style="font-size:0.9rem;color:var(--text-muted);font-weight:500;">/ 365</span>`;
+      document.getElementById("statStreak").textContent = `${currentStreak}d`;
+      document.getElementById("statDuplicates").textContent = state.duplicateCount;
+
+      const pillContainer = document.getElementById("recentTopicsList");
+      pillContainer.innerHTML = "";
+      allTopics.slice(-14).reverse().forEach(item => {
+        const span = document.createElement("span");
+        span.className = "topic-pill";
+        span.textContent = `${item.topic} (${item.date.slice(5)})`;
+        pillContainer.appendChild(span);
+      });
+    }
+
+    function renderAll() {
+      renderStatsAndPills();
+      renderChart();
+      renderHeatmap();
+    }
+
+    function showTooltip(e, dateStr, topics) {
+      const tip = document.getElementById("tooltip");
+      if (topics.length === 0) {
+        tip.innerHTML = `<strong>${dateStr}</strong><br/>0 unique topics (Flat day)`;
+      } else {
+        tip.innerHTML = `<strong>${dateStr}</strong> · +${topics.length} unique<br/>• ${topics.join("<br/>• ")}`;
+      }
+      tip.style.left = `${e.clientX + 12}px`;
+      tip.style.top = `${e.clientY + 12}px`;
+      tip.style.opacity = "1";
+    }
+
+    function hideTooltip() {
+      document.getElementById("tooltip").style.opacity = "0";
+    }
+
+    function exportSnapshot() {
+      const exportCanvas = document.createElement("canvas");
+      const W = 1200;
+      const H = 680;
+      exportCanvas.width = W;
+      exportCanvas.height = H;
+      const ctx = exportCanvas.getContext("2d");
+
+      ctx.fillStyle = "#FAF8F5";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "#E8E2D9";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+
+      ctx.fillStyle = "#1C1917";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText("2027 Daily Learning Velocity & Contribution Matrix", 48, 66);
+
+      ctx.fillStyle = "#78716C";
+      ctx.font = "16px sans-serif";
+      ctx.fillText("Zero-repetition tracker: Curve rises strictly on unique topics · Red = Active learning", 48, 94);
+
+      const uniqueTxt = document.getElementById("statUnique").textContent;
+      const daysTxt = document.getElementById("statDays").textContent;
+      const streakTxt = document.getElementById("statStreak").textContent;
+
+      ctx.fillStyle = "#DC2626";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText(`Unique Topics: ${uniqueTxt}`, 48, 138);
+
+      ctx.fillStyle = "#1C1917";
+      ctx.fillText(`Active Days: ${daysTxt}`, 320, 138);
+      ctx.fillText(`Best Streak: ${streakTxt}`, 600, 138);
+
+      const growthCanvas = document.getElementById("growthChart");
+      ctx.drawImage(growthCanvas, 48, 165, W - 96, 230);
+
+      ctx.fillStyle = "#1C1917";
+      ctx.font = "bold 17px sans-serif";
+      ctx.fillText("2027 Full-Year Activity (365 Days)", 48, 435);
+
+      const dates2027 = get2027Dates();
+      const firstDay = new Date(Date.UTC(2027, 0, 1)).getUTCDay();
+      const cells = Array(firstDay).fill(null).concat(dates2027);
+
+      const cellSize = 17;
+      const gap = 4;
+      const startX = 48;
+      const startY = 455;
+
+      const palette = {
+        0: "#FFFFFF",
+        1: "#FEE2E2",
+        2: "#FCA5A5",
+        3: "#EF4444",
+        4: "#991B1B"
+      };
+
+      cells.forEach((dateStr, idx) => {
+        if (!dateStr) return;
+        const col = Math.floor(idx / 7);
+        const row = idx % 7;
+        const x = startX + col * (cellSize + gap);
+        const y = startY + row * (cellSize + gap);
+
+        const count = (state.logs[dateStr] || []).length;
+        const lvl = count === 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : count <= 4 ? 3 : 4;
+
+        ctx.fillStyle = palette[lvl];
+        ctx.fillRect(x, y, cellSize, cellSize);
+        ctx.strokeStyle = "#E5DFD5";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, cellSize, cellSize);
+      });
+
+      ctx.fillStyle = "#78716C";
+      ctx.font = "14px sans-serif";
+      ctx.fillText("2027 Proof-of-Work Ledger · Generated locally", 48, 635);
+
+      const link = document.createElement("a");
+      link.download = "2027-learning-progress.png";
+      link.href = exportCanvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function loadDemoData() {
+      state = {
+        logs: {
+          "2027-01-01": ["Rust Ownership & Borrowing", "Linux Kernel Namespaces"],
+          "2027-01-02": ["HNSW Vector Graph Routing"],
+          "2027-01-03": [],
+          "2027-01-04": ["Adversarial FGSM Attacks", "PyTorch Autograd", "BM25 Scoring"],
+          "2027-01-05": ["Go Goroutines & Channels"],
+          "2027-01-07": ["TypeScript Generics", "Docker Multi-Stage Builds", "eBPF Basics", "Raft Consensus", "B-Tree Indexing"],
+          "2027-01-10": ["Zero-Knowledge Proofs Intro", "Neo4j Cypher Indexing"],
+          "2027-01-12": ["Compiler Lexer & AST"],
+          "2027-01-15": ["SIMD Vectorization", "CUDA Memory Hierarchy", "Quantization INT4"]
+        },
+        duplicateCount: 3
+      };
+      saveState();
+      document.getElementById("entryDate").value = "2027-01-16";
+      document.getElementById("feedbackMsg").className = "feedback-msg new";
+      document.getElementById("feedbackMsg").textContent = "Loaded 2027 sample progress! Save JSON if you want to keep it across reboot.";
+      renderAll();
+    }
+
+    function clearAllData() {
+      state = { logs: {}, duplicateCount: 0 };
+      saveState();
+      document.getElementById("feedbackMsg").className = "feedback-msg";
+      document.getElementById("feedbackMsg").textContent = "All 2027 records cleared.";
+      renderAll();
+    }
+
+    window.addEventListener("resize", renderChart);
+    renderAll();
+  </script>
+</body>
+</html>
